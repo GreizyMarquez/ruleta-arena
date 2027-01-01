@@ -36,7 +36,7 @@ function leer(rows){
   return Object.values(o)}
 function clasifica(o){
   const refs=cfg.refs.split(/[\n,;]+/).map(kk).filter(x=>x.length>=4),dist=cfg.dist.split('\n').map(x=>nz(x).split(/\s+/).filter(Boolean)).filter(x=>x.length),pal=nz(o.nombre).split(/\s+/);
-  const nue=o.items.filter(i=>refs.some(r=>kk(i.ref).startsWith(r)));let monto=nue.reduce((a,i)=>a+i.val,0);if(o.total>0&&monto>o.total)monto=o.total;monto=Math.round(monto*100)/100;
+  const nue=refs.length?o.items.filter(i=>refs.some(r=>kk(i.ref).startsWith(r))):o.items;let monto=nue.reduce((a,i)=>a+i.val,0);if(o.total>0&&monto>o.total)monto=o.total;monto=Math.round(monto*100)/100;
   const d1=Date.parse(cfg.d1+'T00:00:00-05:00'),d2=Date.parse(cfg.d2+'T00:00:00-05:00')+864e5,dec=(cfg.dec||{})[o.id],R=(tipo,motivo)=>({...o,nue,monto,tipo,motivo});
   if(/cancel/.test(o.est))return R('fuera','Cancelado');
   if(!(o.fecha>=d1&&o.fecha<d2))return R('fuera','Fuera de fecha');
@@ -45,6 +45,7 @@ function clasifica(o){
   if(!nue.length)return R('fuera','Sin productos de la nueva colección');
   if(dec==='no')return R('fuera','Excluido por ti');
   if(/pend/.test(o.est))return R('espera','Pago pendiente');
+  if(dec==='sorteo')return R('sorteo','');
   if(typeof dec==='number')monto=dec;else if(monto<=0)return R('revisar','Está en S/ 0');else if(/cambio/.test(o.cup))return R('revisar','Parece un cambio');
   return R(monto>cfg.min?'ruleta':'sorteo','')}
 $('fx').onchange=async e=>{const f=e.target.files[0];if(!f)return;$('fe').textContent='';try{const csv=/\.csv$/i.test(f.name);const wb=csv?XLSX.read(await f.text(),{type:'string',raw:true}):XLSX.read(await f.arrayBuffer());ords=leer(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:'',raw:true}));if(!ords.length)throw Error('El archivo no trae pedidos.')}catch(x){ords=null;$('fe').textContent=x.message}pinta()};
@@ -72,18 +73,21 @@ function pinta(){vistaPed();vistaRes();vistaSor()}
 const cls=()=>ords.map(clasifica);
 async function decide(id,v){const n={...cfg,dec:{...(cfg.dec||{}),[id]:v}};if(v===null)delete n.dec[id];try{await Store.setConfig(n);cfg=n;pinta()}catch(e){aviso(e)}}
 function vistaPed(){const b=$('pr');b.hidden=!ords;if(!ords)return;const c=cls(),T=t=>c.filter(x=>x.tipo===t),rul=T('ruleta'),nuevos=rul.filter(x=>!peds[x.id]),mot={};T('fuera').forEach(x=>mot[x.motivo]=(mot[x.motivo]||0)+1);
-  const fs=ords.map(o=>o.fecha).filter(isFinite),fila=(o,a)=>`<div class="f"><div><b>${esc(o.nombre)}</b><br>${esc(o.id)} · ${soles(o.monto)}${o.motivo?' · <span class="al">'+o.motivo+'</span>':''}<br><span class="s">${o.nue.map(i=>esc(i.sku||i.ref)).join(', ')}</span></div><div class="a">${a}</div></div>`;
-  const anul=c.filter(x=>x.tipo==='fuera'&&peds[x.id]);
-  b.innerHTML=`<p class="s">Archivo del ${fh(fs.reduce((a,x)=>Math.min(a,x),Infinity))} al ${fh(fs.reduce((a,x)=>Math.max(a,x),-Infinity))}.</p>${cfg.refs.trim()?'':'<p class="al"><b>Falta pegar las referencias de la nueva colección en “1. Configurar”.</b></p>'}
+  const man=!cfg.refs.trim(),sor=T('sorteo');
+  const fs=ords.map(o=>o.fecha).filter(isFinite),fila=(o,a)=>`<div class="f"><div><b>${esc(o.nombre)}</b><br>${esc(o.id)} · ${soles(o.monto)}${o.motivo?' · <span class="al">'+o.motivo+'</span>':''}<br><span class="s">${o.nue.map(i=>esc(i.sku||i.ref)+' · '+soles(i.val)).join('<br>')}</span></div><div class="a">${a}</div></div>`;
+  const ab=!!b.querySelector('#ds[open]');const anul=c.filter(x=>x.tipo==='fuera'&&peds[x.id]);
+  b.innerHTML=`<p class="s">Archivo del ${fh(fs.reduce((a,x)=>Math.min(a,x),Infinity))} al ${fh(fs.reduce((a,x)=>Math.max(a,x),-Infinity))}.</p>${man?'<p><b>Revisas tú la nueva colección.</b> Aquí se filtra solo por monto. Mira los productos de cada pedido antes de crear su enlace.</p>':''}
   <div class="k"><div><b>${rul.length+T('sorteo').length}</b>participan en el sorteo</div><div><b>${rul.length}</b>giran la ruleta</div><div><b>${T('revisar').length}</b>por revisar</div><div><b>${T('espera').length}</b>pago pendiente</div></div>
   <p class="s" style="margin-top:10px">No participan: ${Object.entries(mot).map(([k,v])=>v+' '+k.toLowerCase()).join(' · ')||'ninguno'}</p>
   ${anul.length?`<h2 class="al">Tienen enlace, pero ya no participan</h2>${anul.map(o=>fila(o,`<button class="g" data-del="${esc(o.id)}">Anular enlace</button>`)).join('')}`:''}
   ${T('revisar').length?`<h2>Por revisar</h2><p class="s">Si es una venta pagada por otro medio, escribe lo pagado por productos de la nueva colección.</p>${T('revisar').map(o=>fila(o,`<input type="number" step="0.01" placeholder="S/" aria-label="Monto real"><button data-mon="${esc(o.id)}">Es venta</button><button class="g" data-ex="${esc(o.id)}">No participa</button>`)).join('')}`:''}
-  <h2 style="margin-top:14px">Ruleta: ${nuevos.length} sin enlace</h2>${nuevos.length?`<button id="cr">Crear ${nuevos.length} enlace${nuevos.length>1?'s':''}</button>`:''}${nuevos.map(o=>fila(o,`<button class="g" data-ex="${esc(o.id)}">Excluir</button>`)).join('')}
-  ${Object.keys(cfg.dec||{}).length?`<details style="margin-top:14px"><summary>Decisiones que tomaste (${Object.keys(cfg.dec).length})</summary>${Object.entries(cfg.dec).map(([k,v])=>`<div class="f"><div>${esc(k)} · ${v==='no'?'No participa':soles(v)}</div><button class="g" data-un="${esc(k)}">Deshacer</button></div>`).join('')}</details>`:''}`;
+  <h2 style="margin-top:14px">Ruleta: ${nuevos.length} ${man?'por decidir':'sin enlace'}</h2>${man&&nuevos.length?`<p class="s">Crea el enlace solo si los productos de la nueva colección suman más de S/ ${esc(cfg.min)}.</p>`:''}${nuevos.length&&!man?`<button id="cr">Crear ${nuevos.length} enlace${nuevos.length>1?'s':''}</button>`:''}${nuevos.map(o=>fila(o,(man?`<button data-uno="${esc(o.id)}">Crear enlace</button><button class="g" data-so="${esc(o.id)}">Solo sorteo</button>`:'')+`<button class="g" data-ex="${esc(o.id)}">${man?'No participa':'Excluir'}</button>`)).join('')}
+  ${man&&sor.length?`<details id="ds" ${ab?'open':''} style="margin-top:14px"><summary><b>Solo sorteo (${sor.length})</b></summary><p class="s" style="margin-top:8px">Quita los que no llevan nada de la nueva colección.</p>${sor.map(o=>fila(o,`<button class="g" data-ex="${esc(o.id)}">No participa</button>`)).join('')}</details>`:''}
+  ${Object.keys(cfg.dec||{}).length?`<details style="margin-top:14px"><summary>Decisiones que tomaste (${Object.keys(cfg.dec).length})</summary>${Object.entries(cfg.dec).map(([k,v])=>`<div class="f"><div>${esc(k)} · ${v==='no'?'No participa':v==='sorteo'?'Solo sorteo':soles(v)}</div><button class="g" data-un="${esc(k)}">Deshacer</button></div>`).join('')}</details>`:''}`;
   if($('cr'))$('cr').onclick=e=>crear(nuevos,e.target)}
 document.addEventListener('click',async e=>{const d=e.target.dataset;if(!d)return;try{
-  if(d.ex)await decide(d.ex,'no');if(d.un)await decide(d.un,null);
+  if(d.uno){const o=cls().find(x=>x.id===d.uno&&x.tipo==='ruleta');if(o)await crear([o],e.target)}
+  if(d.so)await decide(d.so,'sorteo');if(d.ex)await decide(d.ex,'no');if(d.un)await decide(d.un,null);
   if(d.mon){const v=parseFloat(e.target.previousElementSibling.value);if(!(v>0))return alert('Escribe el monto pagado.');await decide(d.mon,v)}
   if(d.del&&confirm('¿Anular el enlace del pedido '+d.del+'? El premio vuelve a estar disponible y el cliente ya no podrá usarlo.'))await Store.borrar(d.del,peds[d.del].token);
   if(d.env)Store.patchPedido(d.env,{enviado:true}).catch(aviso);
