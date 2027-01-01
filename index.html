@@ -1,0 +1,52 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ruleta arena 2027</title><meta name="robots" content="noindex"><meta name="theme-color" content="#0a0a0a">
+<meta property="og:title" content="Su giro en la ruleta arena 2027"><meta property="og:description" content="Enlace personal, válido por un solo giro.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;700;800&display=swap">
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100svh;background:#0a0a0a;color:#fff;font:500 16px/1.45 Montserrat,Arial,sans-serif;display:flex;flex-direction:column;align-items:center;text-align:center;padding:24px 16px 32px;overflow-x:hidden}
+h1{font-size:clamp(26px,7.5vw,40px);line-height:1.1;margin:0 0 6px;font-weight:800;text-wrap:balance}#sub{margin:0;color:#c9ced8;min-height:1.45em;max-width:34ch}
+.w{position:relative;width:min(88vw,54svh,480px);aspect-ratio:1;margin:34px 0 26px}
+.w img{width:100%;height:100%;display:block;border-radius:50%;box-shadow:0 0 0 6px #fff,0 0 0 10px #2b63d6}
+.p{position:absolute;top:-24px;left:50%;transform:translateX(-50%);width:0;height:0;border:19px solid transparent;border-top:38px solid #fff;border-bottom:0;filter:drop-shadow(0 2px 2px #000a);z-index:2}
+button,.b{font:800 18px Montserrat,Arial,sans-serif;background:#2b63d6;color:#fff;border:0;border-radius:999px;padding:16px 38px;text-decoration:none;display:inline-block;cursor:pointer}button:disabled{opacity:.5}
+button:focus-visible,.b:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#r{max-width:420px;background:#fff;color:#0a0a0a;border-radius:16px;padding:22px 20px}#r h2{margin:0 0 6px;font-size:24px;line-height:1.15;font-weight:800}#r p{margin:0 0 14px}#r p:last-child{margin:0}[hidden]{display:none!important}
+</style></head><body>
+<h1 id="t">Cargando su giro…</h1><p id="sub"></p>
+<div class="w"><div class="p"></div><img id="wheel" src="ruleta.webp" alt="Ruleta con tarjeta de descuento, llavero, premio secreto y sigue intentando"></div>
+<button id="go" hidden>Girar la ruleta</button><div id="r" role="status" hidden></div>
+<script src="config.js"></script><script src="firebase.js"></script><script src="store.js"></script>
+<script>
+const $=i=>document.getElementById(i),tok=location.hash.slice(1);
+const CENTRO={descuento:[49],sorpresa:[168.3],llavero:[286.7],nada:[109.2,226.8,347.9]};
+const TXT={descuento:['¡Ganó una tarjeta de 30% de descuento!'],llavero:['¡Ganó un llavero arena!'],sorpresa:['¡Ganó el premio secreto!'],nada:['Esta vez no salió premio']};
+let g;
+const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function titulo(a,b){$('t').textContent=a;$('sub').textContent=b||''}
+function angulo(){const a=CENTRO[g.premio]||CENTRO.nada;let h=0;for(const c of tok)h=(h*31+c.charCodeAt(0))>>>0;return 360-a[h%a.length]+((h>>>5)%31-15)}
+function resultado(){
+  $('go').hidden=true;const gano=g.premio!=='nada';
+  titulo(gano?`¡Felicitaciones, ${g.nombre}!`:`Gracias por participar, ${g.nombre}`,'');
+  const m=`Hola, arena. Giré la ruleta por mi pedido ${g.ref} y gané: ${({descuento:'tarjeta de 30% de descuento',llavero:'llavero',sorpresa:'premio secreto'})[g.premio]}.`;
+  $('r').innerHTML=`<h2>${TXT[g.premio][0]}</h2>`+(gano?`<p>${esc(g.nota)}</p><a class="b" href="https://wa.me/${WHATSAPP_ARENA}?text=${encodeURIComponent(m)}">Coordinar por WhatsApp</a>`:`<p>Su compra ya participa en nuestro sorteo final de 10 premios.</p>`);
+  $('r').hidden=false;
+}
+async function cargar(){
+  if(!tok)return titulo('Este enlace no está completo','Ábralo directamente desde el mensaje de WhatsApp que le enviamos.');
+  try{g=await Store.getGiro(tok)}catch(e){titulo('No pudimos conectar','Revise su internet e inténtelo otra vez.');$('go').textContent='Reintentar';$('go').hidden=false;$('go').onclick=()=>location.reload();return}
+  if(!g)return titulo('Este enlace no es válido','Escríbanos por WhatsApp y lo revisamos.');
+  if(g.giradoEn){$('wheel').style.transform=`rotate(${angulo()}deg)`;return resultado()}
+  if(Date.now()>g.vence)return titulo('Este giro ya venció','Escríbanos por WhatsApp si tiene alguna consulta.');
+  titulo(`Hola, ${g.nombre}`,'Tiene un giro por su compra de la nueva colección 2027.');$('go').hidden=false;$('go').onclick=girar;
+}
+async function girar(){
+  $('go').disabled=true;
+  try{await Promise.race([Store.girar(tok),new Promise((_,n)=>setTimeout(()=>n(Error('t')),12000))])}
+  catch(e){$('go').disabled=false;$('go').hidden=true;return cargar().then(()=>{if(!g||!g.giradoEn)$('sub').textContent='No se registró el giro. Revise su internet e inténtelo otra vez.'})}
+  const calma=matchMedia('(prefers-reduced-motion:reduce)').matches,ms=calma?0:5500,fin=360*7+angulo();
+  $('go').hidden=true;titulo('Girando…','');
+  const a=$('wheel').animate([{transform:'rotate(0deg)'},{transform:`rotate(${fin}deg)`}],{duration:ms,easing:'cubic-bezier(.12,.75,.12,1)',fill:'forwards'});
+  setTimeout(resultado,ms+350);
+}
+cargar();
+</script></body></html>

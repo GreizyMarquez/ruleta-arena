@@ -1,0 +1,36 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Panel ruleta arena</title><meta name="robots" content="noindex">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;700;800&display=swap">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f4f6;color:#111;font:500 15px/1.45 Montserrat,Arial,sans-serif}[hidden]{display:none!important}
+header{background:#0a0a0a;color:#fff;padding:14px 16px;display:flex;gap:12px;align-items:center;justify-content:space-between}header b{font-weight:800;font-size:18px}
+nav{display:flex;background:#0a0a0a;padding:0 8px;overflow:auto}nav button{background:none;color:#c3c8d2;border-radius:0;padding:12px}nav button.on{color:#fff;box-shadow:inset 0 -3px #2b63d6}
+main{max-width:1050px;margin:auto;padding:16px}section>div,.card{background:#fff;border-radius:12px;padding:16px;margin-bottom:14px}
+h2{font-size:18px;font-weight:800;margin:0 0 8px}p{margin:0 0 10px}label{display:block;font-weight:700;margin:12px 0 4px}.s{color:#555;font-size:13px}
+input,textarea,select{font:inherit;font-size:16px;width:100%;padding:10px;border:1px solid #b9bec8;border-radius:8px;background:#fff;color:#111}textarea{min-height:110px}
+button,.b{font:700 14px Montserrat,Arial,sans-serif;background:#2b63d6;color:#fff;border:0;border-radius:8px;padding:11px 14px;cursor:pointer;text-decoration:none;display:inline-block}.g{background:#e5e7eb;color:#111}.wa{background:#0d7a3f}button:disabled{opacity:.45}
+.k{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}.k div{background:#f3f4f6;border-radius:8px;padding:10px;font-size:13px}.k b{display:block;font-size:24px;font-weight:800}
+.pr{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center;margin-bottom:6px}
+.f{border-top:1px solid #e2e4e9;padding:12px 0;display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center}.f>div:first-child{flex:1 1 230px;min-width:0;overflow-wrap:anywhere}.a{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.a input{width:110px;padding:8px}
+.e{font-weight:700}.ok{color:#0d7a3f}.no{color:#555}.al{color:#a33a00}#demo{background:#ffe28a;padding:10px 16px;font-size:14px}#hoja{display:none}
+@media print{body{background:#fff}body>*:not(#hoja){display:none!important}#hoja{display:grid!important;grid-template-columns:repeat(3,1fr)}.pp{border:1px dashed #777;height:27mm;padding:3mm;display:flex;flex-direction:column;justify-content:center;text-align:center;break-inside:avoid;font-size:12pt;font-weight:700;overflow:hidden;line-height:1.15}.pp small{font-size:10pt;font-weight:500;margin-top:1mm}@page{size:A4;margin:10mm}}
+</style></head><body>
+<header><b>arena · ruleta y sorteo</b><button class="g" id="salir" hidden>Salir</button></header>
+<div id="demo" hidden>Modo prueba: todo se guarda solo en este navegador. Los enlaces aún no sirven para clientes.</div>
+<main id="login" hidden><form class="card" id="fl"><h2>Entrar</h2><label for="em">Correo</label><input id="em" type="email" autocomplete="username" required><label for="pw">Contraseña</label><input id="pw" type="password" autocomplete="current-password" required><p id="le" class="al"></p><button>Entrar</button></form></main>
+<div id="app" hidden><nav id="nav"><button data-t="cfg">1. Configurar</button><button data-t="ped">2. Pedidos</button><button data-t="res">3. Ruleta</button><button data-t="sor">4. Sorteo</button></nav>
+<main>
+<section id="cfg"><div><h2>Premios para ecommerce</h2><p class="s">Escribe cuántas unidades te asignaron y cuántas veces debe salir cada una de cada 100 giros. Lo que falta para 100 es “sigue intentando”. Si un premio se agota, deja de salir.</p>
+<div class="pr s"><span>Premio</span><span>Unidades</span><span>De cada 100</span></div>
+<div class="pr"><b>Tarjeta 30%</b><input id="s_descuento" aria-label="Unidades tarjeta" type="number" min="0"><input id="p_descuento" aria-label="Frecuencia tarjeta" type="number" min="0" max="100"></div>
+<div class="pr"><b>Llavero</b><input id="s_llavero" aria-label="Unidades llavero" type="number" min="0"><input id="p_llavero" aria-label="Frecuencia llavero" type="number" min="0" max="100"></div>
+<div class="pr"><b>Premio secreto</b><input id="s_sorpresa" aria-label="Unidades premio secreto" type="number" min="0"><input id="p_sorpresa" aria-label="Frecuencia premio secreto" type="number" min="0" max="100"></div>
+<label for="vt">La tarjeta de 30% se puede usar hasta</label><input id="vt" type="date"></div>
+<div><h2>Campaña</h2><div class="pr" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div><label for="d1">Desde</label><input id="d1" type="date"></div><div><label for="d2">Hasta</label><input id="d2" type="date"></div><div><label for="mn">Girar si supera S/</label><input id="mn" type="number"></div><div><label for="hr">Horas para girar</label><input id="hr" type="number"></div></div>
+<label for="refs">Referencias de la nueva colección</label><p class="s">Pega una por línea. Basta el código del modelo: también reconoce sus tallas y colores si el código empieza igual.</p><textarea id="refs"></textarea>
+<label for="dist">Distribuidores que no participan</label><p class="s">Un nombre por línea.</p><textarea id="dist"></textarea></div>
+<button id="gc">Guardar configuración</button> <span id="gm" role="status"></span></section>
+<section id="ped"><div><h2>Cargar pedidos de VTEX</h2><p class="s">Sube la exportación tal como sale de VTEX. Puedes subirla todos los días: los pedidos que ya tienen enlace no se duplican.</p><input type="file" id="fx" accept=".xlsx,.xls,.csv" aria-label="Exportación de VTEX"><p id="fe" class="al" role="alert"></p></div><div id="pr" hidden></div></section>
+<section id="res"><div><div class="k" id="kp"></div></div><div><div class="a" style="margin-bottom:10px"><select id="fi" aria-label="Filtrar" style="width:auto"><option value="">Todos</option><option value="env">Falta enviar enlace</option><option value="fal">Falta girar</option><option value="gan">Ganaron</option><option value="nog">No ganaron</option><option value="ent">Premio por entregar</option></select><button class="g" id="xl">Descargar Excel</button></div><div id="lr"></div></div></section>
+<section id="sor"><div><h2>Papelitos para el sorteo</h2><p>Al cierre de la campaña, sube una exportación nueva de todo el periodo en “2. Pedidos” y luego imprime aquí.</p><div id="si"></div></div></section>
+</main></div><div id="hoja"></div>
+<script src="config.js"></script><script src="firebase.js"></script><script src="store.js"></script><script src="xlsx.js"></script><script src="panel.js"></script></body></html>

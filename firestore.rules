@@ -1,0 +1,20 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // CAMBIA este correo por el usuario que creaste en Authentication
+    function esAdmin() {
+      return request.auth != null && request.auth.token.email == 'CAMBIAR@CORREO.COM';
+    }
+    match /config/{id}  { allow read, write: if esAdmin(); }
+    match /pedidos/{id} { allow read, write: if esAdmin(); }
+    match /giros/{token} {
+      allow get: if true;                     // solo quien tiene el enlace exacto
+      allow list, create, delete: if esAdmin();
+      allow update: if esAdmin() || (         // el cliente solo puede marcar su giro, una vez y a tiempo
+        resource.data.giradoEn == null
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['giradoEn'])
+        && request.resource.data.giradoEn == request.time
+        && request.time < resource.data.vence);
+    }
+  }
+}
